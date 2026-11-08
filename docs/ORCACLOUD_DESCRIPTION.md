@@ -56,7 +56,7 @@ For power users who want fine-grained control over the smoothing curve:
 ## Requirements and compatibility
 
 - **OrcaSlicer versions**: OrcaSlicer v2.4.2+, v2.5.0-dev, and nightly builds.
-- **Operating systems**: Windows 10/11 (x64), Linux (x64), and macOS (Apple Silicon arm64 / Intel x64).
+- **Operating systems**: Windows 10/11 (x64 and arm64), Linux (x64 and arm64, e.g. Qualcomm Snapdragon laptops), and macOS (Apple Silicon arm64 / Intel x64).
 - **Supported printers**: All FDM printers supported by OrcaSlicer (Bambu Lab, Creality, Voron, Prusa, Qidi, Anycubic, Elegoo, etc.).
 - **Filament compatibility**: Recommended especially for Silk PLA, glossy PLA, PETG, ABS, ASA, and translucent filaments.
 

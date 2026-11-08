@@ -10,7 +10,7 @@ import hashlib
 import os
 import zipfile
 
-VERSION = "1.4.1"
+VERSION = "1.5.0"
 PLUGIN_MODULE = "smooth_z_wall_speed"
 DIST_INFO = f"{PLUGIN_MODULE}-{VERSION}.dist-info"
 
@@ -120,10 +120,15 @@ if __name__ == "__main__":
     # Standard Python universal wheel
     build_wheel(f"dist/{PLUGIN_MODULE}-{VERSION}-py3-none-any.whl")
 
-    # OrcaCloud platform-tagged wheels (matching OrcaCloud validator convention)
+    # OrcaCloud platform-tagged wheels (matching OrcaCloud validator convention:
+    # os token win|linux|macosx + arch token x86_64|arm64 from platform_architecture()).
+    # Same purelib content in every file; only the filename selects the platform.
     build_wheel(f"dist/{PLUGIN_MODULE}_win_x86_64.whl")
+    build_wheel(f"dist/{PLUGIN_MODULE}_win_arm64.whl")
     build_wheel(f"dist/{PLUGIN_MODULE}_linux_x86_64.whl")
+    build_wheel(f"dist/{PLUGIN_MODULE}_linux_arm64.whl")
     build_wheel(f"dist/{PLUGIN_MODULE}_macosx_arm64.whl")
+    build_wheel(f"dist/{PLUGIN_MODULE}_macosx_x86_64.whl")
 
     # Drop-in zip package
     build_zip(f"dist/{PLUGIN_MODULE}_plugin.zip")

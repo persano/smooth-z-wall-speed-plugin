@@ -27,7 +27,7 @@ permissions:
 
 env:
   # Space-separated globs matching the plugin files to upload (.whl / .py).
-  PLUGIN_FILES: "dist/*_win_x86_64.whl dist/*_linux_x86_64.whl dist/*_macosx_arm64.whl"
+  PLUGIN_FILES: "dist/*_win_x86_64.whl dist/*_win_arm64.whl dist/*_linux_x86_64.whl dist/*_linux_arm64.whl dist/*_macosx_arm64.whl dist/*_macosx_x86_64.whl"
 
 jobs:
   publish:

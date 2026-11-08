@@ -1,4 +1,8 @@
 # OrcaCloud Release Changelog
+## v1.5.0 - Wheels for Windows ARM64, Linux arm64 and Intel Mac (2026-11-08)
+### Added: three more platform packages
+- New `win_arm64`, `linux_arm64` and `macosx_x86_64` wheels next to the existing Windows x64, Linux x64 and Apple Silicon ones. The plugin code is pure Python and unchanged; only the package filenames are new, so install no longer fails with "No plugin package is available for this operating system" on Windows on ARM, Linux on ARM (e.g. Qualcomm Snapdragon laptops) or Intel Macs.
+
 ## v1.4.0 - Optional inner wall smoothing (2026-11-04)
 ### Added: per wall checkboxes
 - `smooth_outer_walls` (default on) and `smooth_internal_walls` (default off) let each wall be smoothed independently. Inner walls use their own smoothing series seeded by the per-layer inner-wall maximum, so fast inner moves never weaken the outer wall target and slow inner moves are never raised.
