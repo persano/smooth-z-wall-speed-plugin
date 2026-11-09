@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.5.0] - 2026-11-08
+
 ### Added
 - **Wheels for every supported platform**: new `win_arm64` (Windows on ARM), `linux_arm64` (e.g. Qualcomm Snapdragon laptops) and `macosx_x86_64` (Intel Mac) packages alongside the existing Windows x64, Linux x64 and Apple Silicon ones. Pure Python, same code in each wheel; the filename is what OrcaCloud's platform gate matches. Fixes "No plugin package is available for this operating system" on those three platforms.
 ## [1.4.1] - 2026-11-06
