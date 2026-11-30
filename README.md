@@ -136,7 +136,8 @@ Inside OrcaSlicer (**Process -> Others -> Plugin Configuration**), the following
 | `skip_first_layers` | `1` | Number of initial layers to leave untouched (ensures bed adhesion). |
 | `smooth_overhang_layers` | `true` | If true, overhang moves faster than the smoothing target are clamped down to it. Overhangs are never included in the smoothing seed, matching Bambu/Creality behavior. |
 | `smooth_outer_walls` | `true` | If true, outer wall speeds are smoothed along Z. Uncheck to leave the outer wall alone. |
-| `smooth_internal_walls` | `false` | If true, inner wall speeds are smoothed along Z as well. Inner walls use their own series, so fast inner moves never weaken the outer wall target and slow inner moves are never raised. With both wall toggles off the plugin does nothing. |
+| `smooth_internal_walls` | `false` | If true, inner wall speeds are smoothed along Z as well. Inner walls use their own series, so fast inner moves never weaken the outer wall target and slow inner moves are never raised. With both wall toggles off the wall smoothing does nothing. |
+| `smooth_fan` | `false` | If true, part-cooling fan setpoints (`M106`/`M107`, main fan only) are smoothed along Z with a single Gaussian pass, so cooling ramps between layers instead of jumping. Auxiliary fans (`P1` and up) are never touched, and `M107` becomes `M106 S<value>` only where the smoothed value rises above zero. |
 
 ---
 

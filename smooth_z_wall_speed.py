@@ -63,6 +63,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "smooth_overhang_layers": True,       # Also clamp faster overhang wall moves to the smoothed speed
     "smooth_outer_walls": True,           # Smooth outer wall speeds along Z
     "smooth_internal_walls": False,       # Also smooth inner wall speeds along Z (own series)
+    "smooth_fan": False,                  # Smooth main part-cooling fan (M106/M107) setpoints along Z
 }
 
 RE_LAYER_CHANGE = re.compile(r"^;LAYER_CHANGE")
@@ -83,6 +84,10 @@ RE_M73 = re.compile(r"^(M73\s+P\d+\s+R)(\d+)")
 RE_TIME_HEADER = re.compile(
     r"^(;\s*model printing time:\s*)([0-9hms ]+?)(;\s*total estimated time:\s*)([0-9hms ]+?)\s*$")
 RE_XYF = re.compile(r"([XYF])(-?[0-9.]+)")
+
+RE_FAN_CMD = re.compile(r"^(M10[67])\b", re.IGNORECASE)
+RE_FAN_S = re.compile(r"(?<![A-Za-z])S([0-9]+(?:\.[0-9]+)?)", re.IGNORECASE)
+RE_FAN_P = re.compile(r"(?<![A-Za-z])P([0-9]+)", re.IGNORECASE)
 
 # Loaded slicing capability, used to share the Orca capability config store
 # between the preset/global config dialog and the "Smooth Z Speed" tab.
@@ -253,6 +258,63 @@ def apply_gaussian_smoothing(
     return smoothed, step_count
 
 
+def smooth_fan_lines(
+    lines: List[str],
+    window_size: int = 11,
+    radius: float = 2.0,
+    skip_nodes: int = 0,
+) -> Tuple[List[str], int, int]:
+    """Smooth part-cooling fan setpoints along Z with one gaussian pass.
+
+    Returns (lines, fan_commands, updated_commands). Only the main fan is
+    touched (M106/M107 with no P, or P0); auxiliary fans are left alone.
+    Command count and positions never change, only the S value, so within-file
+    structure stays intact. M107 (fan off) becomes M106 S<value> when the
+    smoothed value rises above zero.
+    """
+    nodes: List[Tuple[int, int, bool]] = []  # line index, value, is M106
+    for idx, line in enumerate(lines):
+        m = RE_FAN_CMD.match(line)
+        if not m:
+            continue
+        code = line.split(";", 1)[0]
+        p = RE_FAN_P.search(code)
+        if p and int(p.group(1)) != 0:
+            continue
+        if m.group(1).upper() == "M107":
+            nodes.append((idx, 0, False))
+            continue
+        s = RE_FAN_S.search(code)
+        if s:
+            nodes.append((idx, int(float(s.group(1))), True))
+
+    if len(nodes) < 3:
+        return lines, len(nodes), 0
+
+    kernel, kernel_sum = generate_gaussian_kernel(window_size, radius)
+    half = window_size // 2
+    values = [v for _, v, _ in nodes]
+    out = list(lines)
+    updated = 0
+    for i, (line_idx, orig, is_m106) in enumerate(nodes):
+        if i < skip_nodes:
+            continue
+        acc = 0.0
+        for k in range(-half, half + 1):
+            pos = min(max(i + k, 0), len(values) - 1)
+            acc += kernel[k + half] * values[pos]
+        new_val = max(0, min(255, int(round(acc / kernel_sum))))
+        if new_val == orig:
+            continue
+        line = out[line_idx]
+        if is_m106:
+            out[line_idx] = RE_FAN_S.sub(f"S{new_val}", line, count=1)
+        elif new_val > 0:
+            out[line_idx] = re.sub(r"^M107", f"M106 S{new_val}", line, count=1, flags=re.IGNORECASE)
+        updated += 1
+    return out, len(nodes), updated
+
+
 def smooth_gcode_lines(
     lines: List[str],
     config: Optional[Dict[str, Any]] = None,
@@ -301,15 +363,25 @@ def smooth_gcode_lines(
     stats["algorithm"] = smoothing_algorithm
     smooth_outer = bool(cfg.get("smooth_outer_walls", True))
     smooth_internal = bool(cfg.get("smooth_internal_walls", False))
-
-    if not smooth_outer and not smooth_internal:
-        stats["skipped_reason"] = "no_walls_selected"
-        return lines, stats
+    smooth_fan = bool(cfg.get("smooth_fan", False))
+    stats["fan_commands"] = 0
+    stats["fan_updated"] = 0
 
     for line in lines[:250]:
         if RE_SPIRAL_VASE.search(line):
             stats["skipped_reason"] = "spiral_vase_mode"
             return lines, stats
+
+    if smooth_fan:
+        lines, fan_commands, fan_updated = smooth_fan_lines(
+            lines, window_size=win_size, radius=radius, skip_nodes=skip_layers
+        )
+        stats["fan_commands"] = fan_commands
+        stats["fan_updated"] = fan_updated
+
+    if not smooth_outer and not smooth_internal:
+        stats["skipped_reason"] = "no_walls_selected"
+        return lines, stats
 
     layers: List[Dict[str, Any]] = []
     current_z: float = 0.0
@@ -655,6 +727,7 @@ small{display:block;margin-top:16px;color:light-dark(#555,#aaa)}
 <label>Enable smoothing<input id="enabled" type="checkbox"></label>
 <label>Smooth outer wall moves<input id="smooth_outer_walls" type="checkbox"></label>
 <label>Smooth internal wall moves<input id="smooth_internal_walls" type="checkbox"></label>
+<label>Smooth fan speed along Z<input id="smooth_fan" type="checkbox"></label>
 <label>Plugin mode<span><select id="mode">
 <option value="simple">Simple (Bambu / Creality match)</option>
 <option value="advanced">Advanced</option>
@@ -1126,6 +1199,17 @@ if orca:
       </label>
     </div>
 
+    <div class="switch-row">
+      <div>
+        <div style="font-size: 13.5px; font-weight: 600;">Smooth Fan Speed</div>
+        <div style="font-size: 12px; color: var(--text-muted);">Smooth part-cooling fan (M106) setpoints along Z for gradual cooling changes (off by default)</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="opt-fan">
+        <span class="slider"></span>
+      </label>
+    </div>
+
     <div id="advanced-panel" style="display: none;">
       <div class="ctrl-group">
         <div class="ctrl-label">
@@ -1253,6 +1337,9 @@ function applyConfigToUI(cfg) {{
   if (cfg.smooth_internal_walls !== undefined) {{
     document.getElementById('opt-internal').checked = !!cfg.smooth_internal_walls;
   }}
+  if (cfg.smooth_fan !== undefined) {{
+    document.getElementById('opt-fan').checked = !!cfg.smooth_fan;
+  }}
   updateCurve();
 }}
 
@@ -1309,6 +1396,7 @@ function saveSettings() {{
   currentConfig.smooth_overhang_layers = document.getElementById('adv-overhang').checked;
   currentConfig.smooth_outer_walls = document.getElementById('opt-outer').checked;
   currentConfig.smooth_internal_walls = document.getElementById('opt-internal').checked;
+  currentConfig.smooth_fan = document.getElementById('opt-fan').checked;
 
   if (window.orca && typeof window.orca.postMessage === 'function') {{
     window.orca.postMessage({{ action: 'save_config', config: currentConfig }});
@@ -1382,11 +1470,14 @@ applyConfigToUI(currentConfig);
             cfg = self._get_active_config()
             try:
                 stats = smooth_gcode_file(ctx.gcode_path, config=cfg)
+                fan_part = ""
+                if stats.get("fan_commands"):
+                    fan_part = f", fan {stats['fan_updated']}/{stats['fan_commands']} setpoints smoothed"
                 msg = (
                     f"{PLUGIN_NAME} [{stats['mode'].upper()}]: processed {stats['total_layers']} layers, "
                     f"smoothed {stats['smoothed_layers']} layers ({stats['updated_moves']} moves modified) "
                     f"via {stats['algorithm']} (converged in {stats.get('steps_converged', 0)} steps), "
-                    f"print time {stats['time_change_s']:+.0f} s "
+                    f"print time {stats['time_change_s']:+.0f} s{fan_part} "
                     f"(preview shows the result on Bambu Lab profiles only; other brands: check the exported .gcode)"
                 )
                 return orca.ExecutionResult.success(msg)

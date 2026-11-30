@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from smooth_z_wall_speed import (
     smooth_gcode_lines,
     smooth_gcode_file,
+    smooth_fan_lines,
     parse_feedrate,
     set_feedrate_on_line,
     generate_gaussian_kernel,
@@ -455,6 +456,87 @@ class TimeEstimateTests(unittest.TestCase):
         new = list(old)
         self.assertEqual(update_time_estimates(old, new), 0.0)
         self.assertEqual(new, old)
+
+
+class FanSmoothingTests(unittest.TestCase):
+    @staticmethod
+    def _gcode_with_fan(fan_values):
+        """Synthetic Orca G-code with one fan command per layer."""
+        lines = [";LAYER_CHANGE\n", ";Z:0.20\n", "G1 Z0.20 F6000\n",
+                 ";TYPE:Outer wall\n", "G1 X10 Y10 E0.5 F6000\n"]
+        for i, value in enumerate(fan_values):
+            z = 0.2 * (i + 2)
+            lines += [
+                ";LAYER_CHANGE\n",
+                f";Z:{z:.2f}\n",
+                f"G1 Z{z:.2f} F6000\n",
+                "M107\n" if value is None else f"M106 S{value}\n",
+                ";TYPE:Outer wall\n",
+                "G1 X10 Y10 E0.5 F6000\n",
+            ]
+        return lines
+
+    @staticmethod
+    def _fan_values(gcode_lines):
+        out = []
+        for line in gcode_lines:
+            if line.startswith("M107"):
+                out.append(0)
+            elif line.startswith("M106 "):
+                out.append(int(line.split("S")[1]))
+        return out
+
+    def test_fan_smoothing_reduces_layer_jumps(self):
+        values = [0, 0, 0, 255, 255, 255, 0, 0, 0]
+        lines = self._gcode_with_fan(values)
+        out, commands, updated = smooth_fan_lines(list(lines))
+        self.assertEqual(commands, 9)
+        self.assertEqual(len(out), len(lines))
+        self.assertGreater(updated, 0)
+        new_values = self._fan_values(out)
+        self.assertEqual(len(new_values), 9)
+        self.assertTrue(all(0 <= v <= 255 for v in new_values))
+        before = max(abs(b - a) for a, b in zip(values, values[1:]))
+        after = max(abs(b - a) for a, b in zip(new_values, new_values[1:]))
+        self.assertLess(after, before)
+
+    def test_fan_off_by_default(self):
+        lines = self._gcode_with_fan([0, 0, 0, 255, 255, 255, 0, 0, 0])
+        out, stats = smooth_gcode_lines(list(lines))
+        self.assertEqual(stats["fan_commands"], 0)
+        self.assertEqual([l for l in out if l.startswith(("M106 ", "M107"))],
+                         [l for l in lines if l.startswith(("M106 ", "M107"))])
+
+    def test_fan_enabled_via_config(self):
+        lines = self._gcode_with_fan([0, 0, 0, 255, 255, 255, 0, 0, 0])
+        out, stats = smooth_gcode_lines(list(lines), {"smooth_fan": True})
+        self.assertEqual(stats["fan_commands"], 9)
+        self.assertGreater(stats["fan_updated"], 0)
+        self.assertNotEqual(self._fan_values(out), [0, 0, 0, 255, 255, 255, 0, 0, 0])
+
+    def test_aux_fan_untouched(self):
+        lines = (["M106 P1 S255\n", "M106 S0\n"] * 3 +
+                 ["M106 P1 S255\n", "M106 S255\n"] * 3)
+        out, commands, _ = smooth_fan_lines(list(lines))
+        self.assertEqual(commands, 6)  # only the P-less main fan commands count
+        for original, new in zip(lines, out):
+            if "P1" in original:
+                self.assertEqual(new, original)
+
+    def test_m107_becomes_m106_when_smoothed_up(self):
+        lines = ["M106 S200\n", "M107\n", "M106 S200\n"]
+        out, commands, _ = smooth_fan_lines(list(lines))
+        self.assertEqual(commands, 3)
+        self.assertTrue(out[1].startswith("M106 S"))
+        self.assertGreater(int(out[1].split("S")[1]), 0)
+        self.assertEqual(out[1].count("\n"), 1)  # line ending preserved
+
+    def test_fan_short_series_left_alone(self):
+        lines = ["M106 S0\n", "M106 S255\n"]
+        out, commands, updated = smooth_fan_lines(list(lines))
+        self.assertEqual(commands, 2)
+        self.assertEqual(updated, 0)
+        self.assertEqual(out, lines)
 
 
 if __name__ == "__main__":

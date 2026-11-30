@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Fan speed smoothing** (`smooth_fan`, default off, requested in #1): optional smoothing of part-cooling fan setpoints (`M106`/`M107`, main fan only) along Z with a single Gaussian pass, so cooling ramps between layers instead of jumping. Auxiliary fans are never touched, command count and positions stay unchanged, and `M107` becomes `M106 S<value>` only where the smoothed value rises above zero. Available in both config dialogs; the slicing log reports how many fan setpoints were smoothed.
+
 ## [1.5.1] - 2026-11-29
 
 ### Fixed
