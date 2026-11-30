@@ -352,7 +352,9 @@ class TestSmoothZWallSpeed(unittest.TestCase):
 
     def test_smooth_gcode_file_end_to_end(self):
         lines = generate_synthetic_gcode(num_layers=8, slow_layer_idx=4, slow_speed=3000.0)
-        with tempfile.NamedTemporaryFile("w", delete=False, suffix=".gcode", encoding="utf-8") as f:
+        # newline="" writes LF exactly as OrcaSlicer does; default text mode
+        # would emit CRLF on Windows and mask the line-ending bug (issue #2).
+        with tempfile.NamedTemporaryFile("w", delete=False, suffix=".gcode", encoding="utf-8", newline="") as f:
             f.writelines(lines)
             temp_in = f.name
 
@@ -362,8 +364,10 @@ class TestSmoothZWallSpeed(unittest.TestCase):
             self.assertEqual(stats["total_layers"], 8)
             self.assertGreater(stats["updated_moves"], 0)
             self.assertTrue(os.path.exists(temp_out))
-            with open(temp_out, "r", encoding="utf-8") as f_out:
-                out_content = f_out.read()
+            with open(temp_out, "rb") as f_out:
+                out_bytes = f_out.read()
+            self.assertNotIn(b"\r", out_bytes)  # CRLF breaks Bambu plate check (issue #2)
+            out_content = out_bytes.decode("utf-8")
             self.assertIn(";TYPE:Outer wall", out_content)
         finally:
             if os.path.exists(temp_in):

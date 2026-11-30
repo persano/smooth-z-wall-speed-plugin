@@ -562,13 +562,15 @@ def smooth_gcode_file(
 ) -> Dict[str, Any]:
     """Smooth outer wall speed in G-code file in-place or to output_path."""
     target_path = output_path or input_path
-    with open(input_path, "r", encoding="utf-8", errors="replace") as f:
+    # newline="" keeps the file's own line endings; default text mode would
+    # rewrite every LF as CRLF on Windows and break Bambu's plate check.
+    with open(input_path, "r", encoding="utf-8", errors="replace", newline="") as f:
         lines = f.readlines()
 
     modified_lines, stats = smooth_gcode_lines(lines, config)
     stats["time_change_s"] = update_time_estimates(lines, modified_lines) if stats["updated_moves"] else 0.0
 
-    with open(target_path, "w", encoding="utf-8") as f:
+    with open(target_path, "w", encoding="utf-8", newline="") as f:
         f.writelines(modified_lines)
 
     return stats
