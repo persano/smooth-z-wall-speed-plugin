@@ -114,7 +114,7 @@ This plugin registers an interactive top-level tab in OrcaSlicer named **`Smooth
 
 > [!NOTE]
 > **Is the smoothing visible in the preview?**
-> Yes. After slicing, switch the preview legend to **Speed**: the outer wall speeds show the continuous Z ramp instead of sharp steps. The plugin runs at `psGCodePostProcess` and the preview shows its result. It is also in the exported `.gcode` (outer wall `F...` feedrates).
+> Only on **Bambu Lab profiles**. OrcaSlicer runs post-processing in place, right after slicing, on the very file the preview maps when the printer profile is a Bambu vendor, so the **Speed** legend shows the continuous Z ramp (needs OrcaSlicer 2.5.0+ with PR #15005). On every other vendor (Creality, Voron, Prusa, Anycubic, ...) OrcaSlicer runs post-processing only at export time, on a copy, so the preview always maps the unsmoothed G-code. The exported `.gcode` is smoothed either way: check the outer wall `F...` feedrates there, or open the file in any external G-code viewer with a Speed view.
 
 ---
 

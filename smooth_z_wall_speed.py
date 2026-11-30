@@ -1080,7 +1080,7 @@ if orca:
 
   <div class="callout" style="border-left-color: #f59e0b; background: rgba(245, 158, 11, 0.08);">
     <h4>ℹ️ Seeing the smoothing</h4>
-    <p>After slicing, set the preview legend to <b>Speed</b>. Outer wall speeds change gradually along Z instead of in sharp steps. The same speeds are written to the exported G-code.</p>
+    <p><b>Bambu Lab profiles:</b> after slicing, set the preview legend to <b>Speed</b>; outer wall speeds change gradually along Z instead of in sharp steps. <b>Other printer brands:</b> OrcaSlicer runs post-processing only at export, on a copy, so the preview always shows unsmoothed speeds. The exported G-code is smoothed either way (check outer wall <code>F...</code> feedrates).</p>
   </div>
 
   <div class="card">
@@ -1384,7 +1384,8 @@ applyConfigToUI(currentConfig);
                     f"{PLUGIN_NAME} [{stats['mode'].upper()}]: processed {stats['total_layers']} layers, "
                     f"smoothed {stats['smoothed_layers']} layers ({stats['updated_moves']} moves modified) "
                     f"via {stats['algorithm']} (converged in {stats.get('steps_converged', 0)} steps), "
-                    f"print time {stats['time_change_s']:+.0f} s"
+                    f"print time {stats['time_change_s']:+.0f} s "
+                    f"(preview shows the result on Bambu Lab profiles only; other brands: check the exported .gcode)"
                 )
                 return orca.ExecutionResult.success(msg)
             except Exception as e:
