@@ -1,5 +1,10 @@
 # OrcaCloud Release Changelog
 
+## 1.6.0 - Fan speed smoothing (2026-11-29)
+
+### Added
+- New `smooth_fan` option (default off): smooths part-cooling fan setpoints (`M106`/`M107`, main fan only) along Z with a single Gaussian pass, so cooling ramps between layers instead of jumping. Auxiliary fans are never touched and command positions never change. Checkbox in both config dialogs; the slicing log reports how many setpoints were smoothed.
+
 ## 1.5.1 - Windows line endings fix (2026-11-29)
 
 ### Fixed
