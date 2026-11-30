@@ -5,9 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.5.1] - 2026-11-24
 
 ### Fixed
+- On Windows the post-processed G-code was written with CRLF line endings, so `; curr_bed_type = ...` lines ended with `\r` and the printer stopped at "Identifying build plate" with `0500-8051` "The build plate does not match the slicer settings". The G-code is now read and written with `newline=""`, keeping the slicer's own LF endings; the plate is recognised again.
 - README, the in-app page and the slicing log now state where the smoothing is visible: OrcaSlicer runs post-processing in place after slicing only for Bambu Lab printer profiles, so the Speed preview shows the smoothing there (OrcaSlicer 2.5.0+ with PR #15005). Every other vendor runs post-processing only at export time, on a copy, so the preview always maps the unsmoothed G-code while the exported `.gcode` is smoothed either way.
 
 ## [1.5.0] - 2026-11-08

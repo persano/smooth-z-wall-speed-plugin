@@ -1,5 +1,11 @@
 # OrcaCloud Release Changelog
 
+## 1.5.1 - Windows line endings fix (2026-11-24)
+
+### Fixed
+- On Windows the post-processed G-code was written with CRLF line endings, so `; curr_bed_type = ...` lines ended with `\r` and the printer stopped at "Identifying build plate" with `0500-8051`. The slicer's own LF endings are now kept and the plate is recognised again.
+- README, the in-app page and the slicing log now state where the smoothing is visible: the Speed preview shows it on Bambu Lab printer profiles only (OrcaSlicer 2.5.0+ with PR #15005); every other vendor post-processes only at export, so check the exported `.gcode`.
+
 ## 1.5.0 - Wheels for Windows ARM64, Linux arm64 and Intel Mac (2026-11-08)
 
 ### Added
